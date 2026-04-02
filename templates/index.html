@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Video Translation Tool</title>
+    
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="VidTrans">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#667eea">
+    <meta name="application-name" content="Video Translator">
+    
+    <!-- Icons for different platforms -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    <link rel="shortcut icon" href="/static/icon-192.png">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #f0f2f5;
+            margin: 0;
+            padding: 16px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 24px 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+        
+        .header p {
+            margin: 8px 0 0;
+            opacity: 0.9;
+            font-size: 13px;
+        }
+        
+        .content {
+            padding: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        input[type="url"],
+        select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+            background: white;
+        }
+        
+        input[type="url"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .language-row {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+        
+        .language-row .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        
+        .swap-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.2s;
+            margin-bottom: 0;
+            flex-shrink: 0;
+        }
+        
+        .swap-button:active {
+            transform: scale(0.95);
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 20px;
+        }
+        
+        .submit-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .submit-btn:disabled {
+            opacity: 0.6;
+            transform: none;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results {
+            display: none;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .results h3 {
+            margin: 0 0 12px 0;
+            color: #28a745;
+            font-size: 18px;
+        }
+        
+        .download-links {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .download-btn {
+            flex: 1;
+            min-width: 100px;
+            text-align: center;
+            padding: 12px;
+            background: #28a745;
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+        
+        .download-btn:active {
+            background: #218838;
+        }
+        
+        .preview {
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 16px;
+        }
+        
+        .preview h4 {
+            margin: 0 0 8px 0;
+            color: #667eea;
+            font-size: 14px;
+        }
+        
+        .preview-content {
+            white-space: pre-wrap;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #555;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 16px;
+            display: none;
+            font-size: 14px;
+        }
+        
+        .offline-banner {
+            display: none;
+            background: #ffc107;
+            color: #333;
+            text-align: center;
+            padding: 8px;
+            font-size: 12px;
+        }
+        
+        @media (max-width: 500px) {
+            body {
+                padding: 8px;
+            }
+            
+            .content {
+                padding: 16px;
+            }
+            
+            .language-row {
+                flex-direction: column;
+            }
+            
+            .swap-button {
+                width: 100%;
+                max-width: 100px;
+                align-self: center;
+                margin: 8px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="offline-banner" id="offlineBanner">⚠️ You're offline. Some features may not work.</div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🎬 Video Translator</h1>
+            <p>Download audio, transcribe, and translate videos in 17+ languages</p>
+        </div>
+        
+        <div class="content">
+            <form id="translateForm">
+                <div class="form-group">
+                    <label for="url">Video URL</label>
+                    <input type="url" id="url" name="url" 
+                           placeholder="https://youtu.be/... or any video URL"
+                           required>
+                </div>
+                
+                <div class="language-row">
+                    <div class="form-group">
+                        <label for="source_lang">Source Language</label>
+                        <select id="source_lang" name="source_lang">
+                            {% for code, name in languages.items() %}
+                            <option value="{{ code }}" {% if code == 'en' %}selected{% endif %}>
+                                {{ name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <button type="button" class="swap-button" onclick="swapLanguages()">⇄</button>
+                    
+                    <div class="form-group">
+                        <label for="target_lang">Target Language</label>
+                        <select id="target_lang" name="target_lang">
+                            {% for code, name in languages.items() %}
+                            <option value="{{ code }}" {% if code == 'bn' %}selected{% endif %}>
+                                {{ name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <button type="submit" class="submit-btn" id="submitBtn">🌐 Translate Video</button>
+            </form>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Processing video... This may take 2-5 minutes.</p>
+                <small>Downloading audio → Transcribing → Translating → Generating files</small>
+            </div>
+            
+            <div class="results" id="results">
+                <h3>✅ Complete!</h3>
+                <div class="download-links" id="downloadLinks"></div>
+                <div class="preview" id="preview" style="display: none;">
+                    <h4>📄 Preview</h4>
+                    <div class="preview-content" id="previewContent"></div>
+                </div>
+            </div>
+            
+            <div class="error" id="error"></div>
+        </div>
+    </div>
+    
+    <script>
+        function swapLanguages() {
+            const source = document.getElementById('source_lang');
+            const target = document.getElementById('target_lang');
+            const temp = source.value;
+            source.value = target.value;
+            target.value = temp;
+        }
+        
+        document.getElementById('translateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const error = document.getElementById('error');
+            
+            results.style.display = 'none';
+            error.style.display = 'none';
+            const preview = document.getElementById('preview');
+            if (preview) preview.style.display = 'none';
+            
+            submitBtn.disabled = true;
+            loading.style.display = 'block';
+            
+            const formData = new FormData();
+            formData.append('url', document.getElementById('url').value);
+            formData.append('source_lang', document.getElementById('source_lang').value);
+            formData.append('target_lang', document.getElementById('target_lang').value);
+            
+            try {
+                const response = await fetch('/translate', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const downloadLinks = document.getElementById('downloadLinks');
+                    downloadLinks.innerHTML = '';
+                    
+                    if (data.text_file) {
+                        downloadLinks.innerHTML += `
+                            <a href="${data.text_file}" class="download-btn" download>
+                                📝 Download Text (TXT)
+                            </a>
+                        `;
+                    }
+                    
+                    if (data.pdf_file) {
+                        downloadLinks.innerHTML += `
+                            <a href="${data.pdf_file}" class="download-btn" download>
+                                📑 Download PDF
+                            </a>
+                        `;
+                    }
+                    
+                    if (data.audio_file) {
+                        downloadLinks.innerHTML += `
+                            <a href="${data.audio_file}" class="download-btn" download>
+                                🎵 Download Audio (MP3)
+                            </a>
+                        `;
+                    }
+                    
+                    if (data.text_preview) {
+                        const previewDiv = document.getElementById('preview');
+                        const previewContent = document.getElementById('previewContent');
+                        previewContent.textContent = data.text_preview;
+                        previewDiv.style.display = 'block';
+                    }
+                    
+                    results.style.display = 'block';
+                } else {
+                    error.textContent = data.error || 'An error occurred';
+                    error.style.display = 'block';
+                }
+            } catch (err) {
+                error.textContent = 'Network error: ' + err.message;
+                error.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        });
+        
+        // Register Service Worker for offline capabilities
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/static/service-worker.js')
+                .then(reg => console.log('Service Worker registered'))
+                .catch(err => console.log('Service Worker failed:', err));
+        }
+        
+        // Online/offline detection
+        window.addEventListener('online', () => {
+            document.getElementById('offlineBanner').style.display = 'none';
+        });
+        
+        window.addEventListener('offline', () => {
+            document.getElementById('offlineBanner').style.display = 'block';
+        });
+    </script>
+</body>
+</html>

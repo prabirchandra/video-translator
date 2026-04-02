@@ -1,0 +1,7 @@
+flask==2.3.3
+yt-dlp==2023.10.13
+openai-whisper==20231117
+deep-translator==1.11.4
+gtts==2.4.0
+fpdf2==2.7.4
+gunicorn==21.2.0
